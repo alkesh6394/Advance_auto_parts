@@ -1,3 +1,14 @@
+resource "tls_private_key" "ec2" {
+  algorithm = "RSA"
+  rsa_bits  = 4096
+}
+
+resource "aws_key_pair" "ec2" {
+  key_name   = "${var.environment}-ec2"
+  public_key = tls_private_key.ec2.public_key_openssh
+  tags       = merge(var.tags, { Name = "${var.environment}-ec2" })
+}
+
 data "aws_ami" "amazon_linux" {
   most_recent = true
   owners      = ["amazon"]
@@ -68,6 +79,7 @@ resource "aws_instance" "app_server" {
   subnet_id                   = each.value.subnet_id
   vpc_security_group_ids      = [aws_security_group.app_server.id]
   iam_instance_profile        = aws_iam_instance_profile.session_manager.name
+  key_name                    = aws_key_pair.ec2.key_name
   associate_public_ip_address = false
   monitoring                  = true
 

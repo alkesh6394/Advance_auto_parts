@@ -11,3 +11,5 @@ override.tf.json
 .terraform.tfstate.lock.info
 *.auto.tfvars
 *.tfvars.json
+*.pem
+

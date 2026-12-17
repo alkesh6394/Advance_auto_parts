@@ -7,6 +7,11 @@ output "rds_secret_arns" {
   description = "Secrets Manager ARN for each Aurora master password"
   value       = module.rds.master_user_secret_arns
 }
+output "ec2_private_key_pem" {
+  description = "Write this to key.pem. Do not commit it."
+  value       = module.ec2.private_key_pem
+  sensitive   = true
+}
 output "ssm_start_session" {
   description = "Connect to a private EC2 with Session Manager. No SSH or public IP."
   value = {
