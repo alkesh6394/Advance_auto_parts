@@ -36,11 +36,30 @@ module "s3" {
 }
 
 module "rds" {
-  source              = "../../modules/rds"
+  for_each = var.rds_clusters
+  source   = "../../modules/rds"
+
   environment         = var.environment
+  name                = each.key
   subnet_ids          = module.networking.private_subnet_ids
   vpc_id              = module.networking.vpc_id
   allowed_cidr_blocks = [var.vpc_cidr]
   tags                = var.common_tags
-  clusters            = var.rds_clusters
+
+  cluster_identifier           = each.value.cluster_identifier
+  engine_version               = each.value.engine_version
+  database_name                = each.value.database_name
+  master_username              = each.value.master_username
+  instance_class               = each.value.instance_class
+  instance_count               = each.value.instance_count
+  backup_retention_period      = each.value.backup_retention_period
+  preferred_backup_window      = each.value.preferred_backup_window
+  preferred_maintenance_window = each.value.preferred_maintenance_window
+  skip_final_snapshot          = each.value.skip_final_snapshot
+  deletion_protection          = each.value.deletion_protection
+  parameter_group_family       = each.value.parameter_group_family
+  monitoring_interval          = each.value.monitoring_interval
+  performance_insights_enabled = each.value.performance_insights_enabled
+  cluster_parameters           = each.value.cluster_parameters
+  instance_parameters          = each.value.instance_parameters
 }

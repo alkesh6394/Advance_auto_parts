@@ -2,10 +2,10 @@ output "vpc_id" { value = module.networking.vpc_id }
 output "private_subnet_ids" { value = module.networking.private_subnet_ids }
 output "ec2_instance_ids" { value = module.ec2.instance_ids }
 output "s3_buckets" { value = module.s3.bucket_ids }
-output "rds_endpoints" { value = module.rds.cluster_endpoints }
+output "rds_endpoints" { value = { for name, db in module.rds : name => db.cluster_endpoint } }
 output "rds_secret_arns" {
   description = "Secrets Manager ARN for each Aurora master password"
-  value       = module.rds.master_user_secret_arns
+  value       = { for name, db in module.rds : name => db.master_user_secret_arn }
 }
 output "ec2_private_key_pem" {
   description = "Write this to key.pem. Do not commit it."
