@@ -69,12 +69,6 @@ resource "aws_instance" "app_server" {
   associate_public_ip_address = false
   monitoring                  = true
 
-  metadata_options {
-    http_endpoint               = "enabled"
-    http_tokens                 = "required"
-    http_put_response_hop_limit = 1
-  }
-
   root_block_device {
     volume_size           = var.volume_size
     volume_type           = "gp3"
