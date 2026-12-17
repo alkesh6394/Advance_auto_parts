@@ -36,8 +36,8 @@ module "s3" {
 }
 
 module "rds" {
-  for_each = var.rds_clusters
   source   = "../../modules/rds"
+  for_each = var.rds_clusters
 
   environment         = var.environment
   name                = each.key
