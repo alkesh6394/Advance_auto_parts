@@ -1,12 +1,11 @@
 variable "environment" { type = string }
-variable "bucket_name" { type = string }
-variable "versioning_enabled" {
-  type    = bool
-  default = true
-}
-variable "force_destroy" {
-  type    = bool
-  default = false
+variable "buckets" {
+  description = "One entry per S3 bucket."
+  type = map(object({
+    bucket_name        = string
+    versioning_enabled = bool
+    force_destroy      = bool
+  }))
 }
 variable "tags" {
   type    = map(string)

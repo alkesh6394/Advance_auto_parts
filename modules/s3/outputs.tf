@@ -1,2 +1,2 @@
-output "bucket_id" { value = aws_s3_bucket.app_data.id }
-output "bucket_arn" { value = aws_s3_bucket.app_data.arn }
+output "bucket_ids" { value = { for name, bucket in aws_s3_bucket.app_data : name => bucket.id } }
+output "bucket_arns" { value = { for name, bucket in aws_s3_bucket.app_data : name => bucket.arn } }

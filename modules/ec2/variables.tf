@@ -1,15 +1,13 @@
 variable "environment" { type = string }
-variable "instance_type" { type = string }
-variable "ami_id" {
-  description = "AMI id. Leave empty to use the latest Amazon Linux 2023 image."
-  type        = string
-  default     = ""
-}
-variable "subnet_id" { type = string }
 variable "vpc_id" { type = string }
-variable "volume_size" {
-  type    = number
-  default = 20
+variable "instances" {
+  description = "One entry per EC2 instance. ami_id empty means latest Amazon Linux 2023."
+  type = map(object({
+    instance_type = string
+    ami_id        = string
+    volume_size   = number
+    subnet_id     = string
+  }))
 }
 variable "tags" {
   type    = map(string)

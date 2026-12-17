@@ -61,22 +61,24 @@ resource "aws_security_group" "app_server" {
 }
 
 resource "aws_instance" "app_server" {
-  ami                         = var.ami_id != "" ? var.ami_id : data.aws_ami.amazon_linux.id
-  instance_type               = var.instance_type
-  subnet_id                   = var.subnet_id
+  for_each = var.instances
+
+  ami                         = each.value.ami_id != "" ? each.value.ami_id : data.aws_ami.amazon_linux.id
+  instance_type               = each.value.instance_type
+  subnet_id                   = each.value.subnet_id
   vpc_security_group_ids      = [aws_security_group.app_server.id]
   iam_instance_profile        = aws_iam_instance_profile.session_manager.name
   associate_public_ip_address = false
   monitoring                  = true
 
   root_block_device {
-    volume_size           = var.volume_size
+    volume_size           = each.value.volume_size
     volume_type           = "gp3"
     encrypted             = true
     delete_on_termination = true
   }
 
-  tags = merge(var.tags, { Name = "${var.environment}-ec2" })
+  tags = merge(var.tags, { Name = "${var.environment}-ec2-${each.key}" })
 
   depends_on = [aws_iam_role_policy_attachment.session_manager]
 }

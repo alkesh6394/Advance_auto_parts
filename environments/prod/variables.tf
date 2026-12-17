@@ -20,59 +20,51 @@ variable "flow_log_retention_days" {
   default = 30
 }
 
-variable "ec2_instance_type" { type = string }
-variable "ec2_ami_id" { type = string }
-variable "ec2_volume_size" {
-  type    = number
-  default = 20
+variable "ec2_instances" {
+  description = "Add another key to create another private EC2 instance. subnet_index picks a private subnet."
+  type = map(object({
+    instance_type = string
+    ami_id        = string
+    volume_size   = number
+    subnet_index  = number
+  }))
 }
 
-variable "s3_bucket_name" { type = string }
-variable "s3_versioning_enabled" {
-  type    = bool
-  default = true
-}
-variable "s3_force_destroy" {
-  type    = bool
-  default = false
+variable "s3_buckets" {
+  description = "Add another key to create another bucket."
+  type = map(object({
+    bucket_name        = string
+    versioning_enabled = bool
+    force_destroy      = bool
+  }))
 }
 
-variable "rds_cluster_identifier" { type = string }
-variable "rds_engine_version" { type = string }
-variable "rds_database_name" { type = string }
-variable "rds_master_username" { type = string }
-variable "rds_instance_class" { type = string }
-variable "rds_instance_count" { type = number }
-variable "rds_backup_retention_period" { type = number }
-variable "rds_preferred_backup_window" { type = string }
-variable "rds_preferred_maintenance_window" {
-  type    = string
-  default = "sun:04:00-sun:05:00"
-}
-variable "rds_skip_final_snapshot" { type = bool }
-variable "rds_deletion_protection" { type = bool }
-variable "rds_parameter_group_family" { type = string }
-variable "rds_monitoring_interval" {
-  type    = number
-  default = 0
-}
-variable "rds_performance_insights_enabled" {
-  type    = bool
-  default = true
-}
-variable "rds_cluster_parameters" {
-  type = list(object({
-    name         = string
-    value        = string
-    apply_method = string
+variable "rds_clusters" {
+  description = "Add another key to create another Aurora cluster. Raise instance_count to add instances inside a cluster."
+  type = map(object({
+    cluster_identifier           = string
+    engine_version               = string
+    database_name                = string
+    master_username              = string
+    instance_class               = string
+    instance_count               = number
+    backup_retention_period      = number
+    preferred_backup_window      = string
+    preferred_maintenance_window = string
+    skip_final_snapshot          = bool
+    deletion_protection          = bool
+    parameter_group_family       = string
+    monitoring_interval          = number
+    performance_insights_enabled = bool
+    cluster_parameters = list(object({
+      name         = string
+      value        = string
+      apply_method = string
+    }))
+    instance_parameters = list(object({
+      name         = string
+      value        = string
+      apply_method = string
+    }))
   }))
-  default = []
-}
-variable "rds_instance_parameters" {
-  type = list(object({
-    name         = string
-    value        = string
-    apply_method = string
-  }))
-  default = []
 }

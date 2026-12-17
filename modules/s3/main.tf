@@ -1,25 +1,33 @@
 resource "aws_s3_bucket" "app_data" {
-  bucket        = var.bucket_name
-  force_destroy = var.force_destroy
-  tags          = merge(var.tags, { Name = var.bucket_name, Env = var.environment })
+  for_each = var.buckets
+
+  bucket        = each.value.bucket_name
+  force_destroy = each.value.force_destroy
+  tags          = merge(var.tags, { Name = each.value.bucket_name, Env = var.environment })
 }
 
 resource "aws_s3_bucket_ownership_controls" "app_data" {
-  bucket = aws_s3_bucket.app_data.id
+  for_each = var.buckets
+
+  bucket = aws_s3_bucket.app_data[each.key].id
   rule {
     object_ownership = "BucketOwnerEnforced"
   }
 }
 
 resource "aws_s3_bucket_versioning" "app_data" {
-  bucket = aws_s3_bucket.app_data.id
+  for_each = var.buckets
+
+  bucket = aws_s3_bucket.app_data[each.key].id
   versioning_configuration {
-    status = var.versioning_enabled ? "Enabled" : "Suspended"
+    status = each.value.versioning_enabled ? "Enabled" : "Suspended"
   }
 }
 
 resource "aws_s3_bucket_server_side_encryption_configuration" "app_data" {
-  bucket = aws_s3_bucket.app_data.id
+  for_each = var.buckets
+
+  bucket = aws_s3_bucket.app_data[each.key].id
   rule {
     apply_server_side_encryption_by_default {
       sse_algorithm = "AES256"
@@ -29,7 +37,9 @@ resource "aws_s3_bucket_server_side_encryption_configuration" "app_data" {
 }
 
 resource "aws_s3_bucket_public_access_block" "app_data" {
-  bucket                  = aws_s3_bucket.app_data.id
+  for_each = var.buckets
+
+  bucket                  = aws_s3_bucket.app_data[each.key].id
   block_public_acls       = true
   block_public_policy     = true
   ignore_public_acls      = true
@@ -37,7 +47,9 @@ resource "aws_s3_bucket_public_access_block" "app_data" {
 }
 
 resource "aws_s3_bucket_policy" "tls" {
-  bucket = aws_s3_bucket.app_data.id
+  for_each = var.buckets
+
+  bucket = aws_s3_bucket.app_data[each.key].id
   policy = jsonencode({
     Version = "2012-10-17"
     Statement = [{
@@ -46,8 +58,8 @@ resource "aws_s3_bucket_policy" "tls" {
       Principal = "*"
       Action    = "s3:*"
       Resource = [
-        aws_s3_bucket.app_data.arn,
-        "${aws_s3_bucket.app_data.arn}/*"
+        aws_s3_bucket.app_data[each.key].arn,
+        "${aws_s3_bucket.app_data[each.key].arn}/*"
       ]
       Condition = {
         Bool = { "aws:SecureTransport" = "false" }
