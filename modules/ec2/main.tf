@@ -78,7 +78,7 @@ resource "aws_instance" "app_server" {
     delete_on_termination = true
   }
 
-  tags = merge(var.tags, { Name = "${var.environment}-ec2-${each.key}" })
+  tags = merge(var.tags, { Name = "${var.environment}-ec2-${each.value.name}" })
 
   depends_on = [aws_iam_role_policy_attachment.session_manager]
 }

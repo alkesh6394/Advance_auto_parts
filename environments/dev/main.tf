@@ -19,6 +19,7 @@ module "ec2" {
 
   instances = {
     for name, cfg in var.ec2_instances : name => {
+      name          = name
       instance_type = cfg.instance_type
       ami_id        = cfg.ami_id
       volume_size   = cfg.volume_size
