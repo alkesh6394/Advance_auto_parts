@@ -10,3 +10,14 @@ module "networking" {
   flow_log_retention_days = var.flow_log_retention_days
   tags                    = var.common_tags
 }
+
+module "ec2" {
+  source        = "../../modules/ec2"
+  environment   = var.environment
+  instance_type = var.ec2_instance_type
+  ami_id        = var.ec2_ami_id
+  subnet_id     = module.networking.private_subnet_ids[0]
+  vpc_id        = module.networking.vpc_id
+  volume_size   = var.ec2_volume_size
+  tags          = var.common_tags
+}
