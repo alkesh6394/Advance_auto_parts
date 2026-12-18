@@ -23,7 +23,6 @@ module "ec2" {
   enable_session_logging = var.enable_session_logging
   log_retention_days     = var.session_log_retention_days
   kms_key_arn            = coalesce(module.networking.kms_key_arn, "")
-  bucket_arns            = values(module.s3.bucket_arns)
 
   instances = {
     for name, cfg in var.ec2_instances : name => {

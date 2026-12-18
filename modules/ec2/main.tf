@@ -87,29 +87,6 @@ resource "aws_iam_role_policy" "kms" {
   })
 }
 
-resource "aws_iam_role_policy" "s3" {
-  count = length(var.bucket_arns) > 0 ? 1 : 0
-
-  name = "${var.environment}-ec2-s3"
-  role = aws_iam_role.session_manager.id
-
-  policy = jsonencode({
-    Version = "2012-10-17"
-    Statement = [
-      {
-        Effect   = "Allow"
-        Action   = ["s3:ListBucket"]
-        Resource = var.bucket_arns
-      },
-      {
-        Effect   = "Allow"
-        Action   = ["s3:GetObject", "s3:PutObject", "s3:DeleteObject"]
-        Resource = [for arn in var.bucket_arns : "${arn}/*"]
-      }
-    ]
-  })
-}
-
 resource "aws_security_group" "app" {
   name_prefix = "${var.environment}-ec2-"
   description = "Private instances. No inbound. HTTPS out, Postgres to the VPC."
@@ -201,7 +178,6 @@ resource "aws_instance" "app" {
     aws_iam_role_policy_attachment.session_manager,
     aws_iam_role_policy.session_logs,
     aws_iam_role_policy.kms,
-    aws_iam_role_policy.s3,
   ]
 
   lifecycle {
