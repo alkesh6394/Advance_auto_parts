@@ -6,16 +6,25 @@ module "networking" {
   public_subnet_cidrs     = var.public_subnet_cidrs
   private_subnet_cidrs    = var.private_subnet_cidrs
   availability_zones      = var.availability_zones
+  single_nat_gateway      = var.single_nat_gateway
   enable_flow_logs        = var.enable_flow_logs
   flow_log_retention_days = var.flow_log_retention_days
-  tags                    = var.common_tags
+  use_cmk                 = var.use_cmk
+  enable_ssm_endpoints    = var.enable_ssm_endpoints
 }
 
 module "ec2" {
-  source      = "../../modules/ec2"
-  environment = var.environment
-  vpc_id      = module.networking.vpc_id
-  tags        = var.common_tags
+  source = "../../modules/ec2"
+
+  environment            = var.environment
+  vpc_id                 = module.networking.vpc_id
+  vpc_cidr               = var.vpc_cidr
+  private_subnet_ids     = module.networking.private_subnet_ids
+  detailed_monitoring    = var.detailed_monitoring
+  enable_session_logging = var.enable_session_logging
+  log_retention_days     = var.flow_log_retention_days
+  kms_key_arn            = coalesce(module.networking.kms_key_arn, "")
+  autoscaling            = var.autoscaling
 
   instances = {
     for name, cfg in var.ec2_instances : name => {
@@ -29,22 +38,36 @@ module "ec2" {
 }
 
 module "s3" {
-  source      = "../../modules/s3"
-  environment = var.environment
-  tags        = var.common_tags
-  buckets     = var.s3_buckets
+  source = "../../modules/s3"
+
+  kms_key_arn = coalesce(module.networking.kms_key_arn, "")
+  buckets = {
+    for name, cfg in var.s3_buckets : name => {
+      bucket_name        = "${cfg.bucket_name}-${var.aws_account_id}"
+      versioning_enabled = cfg.versioning_enabled
+      force_destroy      = cfg.force_destroy
+    }
+  }
 }
 
 module "rds" {
   source   = "../../modules/rds"
   for_each = var.rds_clusters
 
-  environment         = var.environment
-  name                = each.key
-  subnet_ids          = module.networking.private_subnet_ids
-  vpc_id              = module.networking.vpc_id
-  allowed_cidr_blocks = [var.vpc_cidr]
-  tags                = var.common_tags
+  providers = {
+    aws                    = aws
+    aws.backup_destination = aws.backup_destination
+  }
+
+  environment               = var.environment
+  name                      = each.key
+  subnet_ids                = module.networking.private_subnet_ids
+  vpc_id                    = module.networking.vpc_id
+  allowed_security_group_id = module.ec2.security_group_id
+  log_retention_days        = var.flow_log_retention_days
+  kms_key_arn               = coalesce(module.networking.kms_key_arn, "")
+  enable_backup             = var.enable_backup
+  backup_copy_region        = var.backup_copy_region
 
   cluster_identifier           = each.value.cluster_identifier
   engine_version               = each.value.engine_version
@@ -56,6 +79,7 @@ module "rds" {
   preferred_backup_window      = each.value.preferred_backup_window
   preferred_maintenance_window = each.value.preferred_maintenance_window
   skip_final_snapshot          = each.value.skip_final_snapshot
+  final_snapshot_suffix        = each.value.final_snapshot_suffix
   deletion_protection          = each.value.deletion_protection
   parameter_group_family       = each.value.parameter_group_family
   monitoring_interval          = each.value.monitoring_interval
