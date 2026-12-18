@@ -183,6 +183,11 @@ variable "rds_clusters" {
   }))
 
   validation {
+    condition     = alltrue([for cfg in var.rds_clusters : cfg.instance_count >= 1])
+    error_message = "instance_count must be at least 1. Raise it to add another database server."
+  }
+
+  validation {
     condition = alltrue([
       for cfg in var.rds_clusters : cfg.backup_retention_period >= 1 && cfg.backup_retention_period <= 35
     ])

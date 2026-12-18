@@ -27,7 +27,7 @@ EC2: each entry in `ec2_instances` is one private Amazon Linux 2023 box. Add ano
 
 S3: each entry is a bucket. Versioning, encryption, public access blocked, TLS only.
 
-RDS: each entry is an Aurora PostgreSQL cluster in the private subnets. `instance_count` is how many instances that cluster has. Not public. Encrypted, its own parameter groups, daily backup window. RDS stores the master password in Secrets Manager. It is not in git.
+RDS: each entry is an Aurora PostgreSQL cluster in the private subnets. `instance_count` is how many database servers that cluster has. Set it to 2 and apply again to add one. Add another key under `rds_clusters` when you want a separate database. Not public. Encrypted, its own parameter groups, daily backup window. RDS stores the master password in Secrets Manager. It is not in git.
 
 ## Before you run dev
 
