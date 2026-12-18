@@ -23,7 +23,7 @@ Networking: one VPC, one public subnet, three private subnets, an internet gatew
 
 EC2, S3 and RDS are maps in `terraform.tfvars`. One key is one resource. Add another key when you need another one.
 
-EC2: each entry is a private Amazon Linux 2023 box. No public IP and no SSH key. They share the Session Manager role. Leave `ami_id` empty and Terraform reads the current image from the public SSM parameter (`arm64` for t4g, `x86_64` otherwise). A later Amazon Linux release does not replace the instance. `subnet_index` picks a private subnet. Prod uses an Auto Scaling group instead of one instance. There is no load balancer, because nothing is listening on an application port yet.
+EC2: each entry in `ec2_instances` is one private Amazon Linux 2023 box. Add another key for another instance. No public IP and no SSH key. They share the Session Manager role. Leave `ami_id` empty and Terraform reads the current image from the public SSM parameter (`arm64` for t4g, `x86_64` otherwise). A later Amazon Linux release does not replace the instance. `subnet_index` picks a private subnet.
 
 S3: each entry is a bucket. Versioning, encryption, public access blocked, TLS only.
 
@@ -138,11 +138,9 @@ terraform output ssm_start_session
 
 That prints one command per instance. Run the one you want. The instance has to show Online in Systems Manager first. In dev it gets out through the NAT gateway. Prod also has SSM interface endpoints. The AWS console path is EC2, select the instance, Connect, Session Manager. Port 22 is closed. There is no `key.pem`.
 
-Prod does not print a session command, because the Auto Scaling group chooses the instance id after launch. Use the console, or `aws ssm describe-instance-information`.
-
 The database password is the secret in `rds_secret_arns`. Open that ARN in Secrets Manager.
 
 ## qa and prod
 
-Same steps, from `environments/qa` or `environments/prod`, with that env's profile and bucket. Prod has a NAT per AZ, a customer managed key, SSM endpoints, session logging, an Auto Scaling group, and an AWS Backup copy in `us-west-2`. It also has deletion protection and keeps a final snapshot. If you ever destroy prod a second time and the snapshot name already exists, bump `final_snapshot_suffix` in the tfvars first. If prod apply says `SSM-SessionManagerRunShell` already exists, import it: `terraform import 'module.ec2.aws_ssm_document.session_manager[0]' SSM-SessionManagerRunShell`.
+Same steps, from `environments/qa` or `environments/prod`, with that env's profile and bucket. Prod has a NAT per AZ, a customer managed key, SSM endpoints, session logging, and an AWS Backup copy in `us-west-2`. It also has deletion protection and keeps a final snapshot. If you ever destroy prod a second time and the snapshot name already exists, bump `final_snapshot_suffix` in the tfvars first. If prod apply says `SSM-SessionManagerRunShell` already exists, import it: `terraform import 'module.ec2.aws_ssm_document.session_manager[0]' SSM-SessionManagerRunShell`.
 

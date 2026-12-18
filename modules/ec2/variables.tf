@@ -13,11 +13,6 @@ variable "vpc_cidr" {
   type        = string
 }
 
-variable "private_subnet_ids" {
-  description = "All private subnet ids. Used by the Auto Scaling group."
-  type        = list(string)
-}
-
 variable "instances" {
   description = "One entry per EC2 role. ami_id empty uses the SSM public parameter for Amazon Linux 2023. Graviton types (t4g and other g families) use the arm64 parameter."
   type = map(object({
@@ -57,20 +52,4 @@ variable "kms_key_arn" {
   description = "Optional CMK for the root volume and session logs."
   type        = string
   default     = ""
-}
-
-variable "autoscaling" {
-  description = "When enabled, each instance entry becomes a launch template and an Auto Scaling group instead of one aws_instance."
-  type = object({
-    enabled          = bool
-    min_size         = number
-    max_size         = number
-    desired_capacity = number
-  })
-  default = {
-    enabled          = false
-    min_size         = 1
-    max_size         = 1
-    desired_capacity = 1
-  }
 }

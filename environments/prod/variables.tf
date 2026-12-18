@@ -126,22 +126,6 @@ variable "backup_copy_region" {
   default     = "us-west-2"
 }
 
-variable "autoscaling" {
-  description = "Replace the single EC2 instance with an Auto Scaling group. There is no load balancer until an application port exists."
-  type = object({
-    enabled          = bool
-    min_size         = number
-    max_size         = number
-    desired_capacity = number
-  })
-  default = {
-    enabled          = false
-    min_size         = 1
-    max_size         = 1
-    desired_capacity = 1
-  }
-}
-
 variable "ec2_instances" {
   description = "One key per EC2 role. subnet_index is 0, 1, or 2."
   type = map(object({

@@ -20,13 +20,6 @@ enable_session_logging = false
 enable_backup          = false
 backup_copy_region     = "us-west-2"
 
-autoscaling = {
-  enabled          = false
-  min_size         = 1
-  max_size         = 1
-  desired_capacity = 1
-}
-
 ec2_instances = {
   app = {
     instance_type = "t4g.small"

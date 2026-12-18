@@ -154,7 +154,7 @@ resource "aws_ssm_document" "session_manager" {
 resource "aws_instance" "app_server" {
   #checkov:skip=CKV_AWS_135:Graviton and t-family instances used here are EBS optimized by default
 
-  for_each = var.autoscaling.enabled ? {} : var.instances
+  for_each = var.instances
 
   ami                         = local.ami_ids[each.key]
   instance_type               = each.value.instance_type
@@ -184,95 +184,5 @@ resource "aws_instance" "app_server" {
 
   lifecycle {
     ignore_changes = [ami]
-  }
-}
-
-resource "aws_launch_template" "app" {
-  for_each = var.autoscaling.enabled ? var.instances : {}
-
-  name_prefix   = "${var.environment}-${each.key}-"
-  image_id      = local.ami_ids[each.key]
-  instance_type = each.value.instance_type
-
-  vpc_security_group_ids = [aws_security_group.app_server.id]
-
-  iam_instance_profile {
-    name = aws_iam_instance_profile.session_manager.name
-  }
-
-  monitoring {
-    enabled = var.detailed_monitoring
-  }
-
-  metadata_options {
-    http_endpoint               = "enabled"
-    http_tokens                 = "required"
-    http_put_response_hop_limit = 1
-  }
-
-  block_device_mappings {
-    device_name = "/dev/xvda"
-    ebs {
-      volume_size           = each.value.volume_size
-      volume_type           = "gp3"
-      encrypted             = true
-      kms_key_id            = var.kms_key_arn != "" ? var.kms_key_arn : null
-      delete_on_termination = true
-    }
-  }
-
-  tag_specifications {
-    resource_type = "instance"
-    tags          = { Name = "${var.environment}-ec2-${each.value.name}" }
-  }
-
-  lifecycle {
-    ignore_changes = [image_id]
-  }
-}
-
-resource "aws_autoscaling_group" "app" {
-  for_each = var.autoscaling.enabled ? var.instances : {}
-
-  name_prefix         = "${var.environment}-${each.key}-"
-  min_size            = var.autoscaling.min_size
-  max_size            = var.autoscaling.max_size
-  desired_capacity    = var.autoscaling.desired_capacity
-  vpc_zone_identifier = var.private_subnet_ids
-  health_check_type   = "EC2"
-
-  launch_template {
-    id      = aws_launch_template.app[each.key].id
-    version = "$Latest"
-  }
-
-  instance_refresh {
-    strategy = "Rolling"
-    preferences {
-      min_healthy_percentage = 50
-    }
-  }
-
-  tag {
-    key                 = "Name"
-    value               = "${var.environment}-ec2-${each.value.name}"
-    propagate_at_launch = true
-  }
-
-  depends_on = [aws_iam_role_policy_attachment.session_manager]
-}
-
-resource "aws_autoscaling_policy" "cpu" {
-  for_each = var.autoscaling.enabled ? var.instances : {}
-
-  name                   = "${var.environment}-${each.key}-cpu"
-  autoscaling_group_name = aws_autoscaling_group.app[each.key].name
-  policy_type            = "TargetTrackingScaling"
-
-  target_tracking_configuration {
-    predefined_metric_specification {
-      predefined_metric_type = "ASGAverageCPUUtilization"
-    }
-    target_value = 60
   }
 }

@@ -1,16 +1,11 @@
 output "instance_ids" {
-  description = "Instance ids keyed by name. Empty when autoscaling is enabled."
+  description = "Instance ids keyed by the name in terraform.tfvars."
   value       = { for name, instance in aws_instance.app_server : name => instance.id }
 }
 
 output "instance_private_ips" {
-  description = "Private IPs keyed by name. Empty when autoscaling is enabled."
+  description = "Private IPs keyed by the name in terraform.tfvars."
   value       = { for name, instance in aws_instance.app_server : name => instance.private_ip }
-}
-
-output "autoscaling_groups" {
-  description = "Auto Scaling group names keyed by instance entry."
-  value       = { for name, group in aws_autoscaling_group.app : name => group.name }
 }
 
 output "iam_role_name" {

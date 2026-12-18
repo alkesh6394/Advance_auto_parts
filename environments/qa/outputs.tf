@@ -9,13 +9,8 @@ output "private_subnet_ids" {
 }
 
 output "ec2_instance_ids" {
-  description = "Instance ids. Empty in an environment that uses Auto Scaling."
+  description = "Instance ids, one per key in ec2_instances."
   value       = module.ec2.instance_ids
-}
-
-output "autoscaling_groups" {
-  description = "Auto Scaling group names."
-  value       = module.ec2.autoscaling_groups
 }
 
 output "s3_buckets" {
@@ -34,7 +29,7 @@ output "rds_secret_arns" {
 }
 
 output "ssm_start_session" {
-  description = "Session Manager command per instance. Not set when Auto Scaling is on, because the instance id is chosen later."
+  description = "Session Manager command per instance."
   value = {
     for name, id in module.ec2.instance_ids :
     name => trimspace("aws ssm start-session --target ${id} --region ${var.aws_region} ${var.aws_profile != "" ? "--profile ${var.aws_profile}" : ""}")

@@ -19,13 +19,11 @@ module "ec2" {
   environment            = var.environment
   vpc_id                 = module.networking.vpc_id
   vpc_cidr               = var.vpc_cidr
-  private_subnet_ids     = module.networking.private_subnet_ids
   detailed_monitoring    = var.detailed_monitoring
   enable_session_logging = var.enable_session_logging
   log_retention_days     = var.session_log_retention_days
   kms_key_arn            = coalesce(module.networking.kms_key_arn, "")
   bucket_arns            = [for arn in module.s3.bucket_arns : arn]
-  autoscaling            = var.autoscaling
 
   instances = {
     for name, cfg in var.ec2_instances : name => {
