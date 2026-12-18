@@ -1,25 +1,20 @@
-data "aws_ssm_parameter" "al2023_x86" {
+data "aws_ssm_parameter" "amazon_linux" {
   name = "/aws/service/ami-amazon-linux-latest/al2023-ami-kernel-default-x86_64"
 }
 
-data "aws_ssm_parameter" "al2023_arm" {
+data "aws_ssm_parameter" "amazon_linux_arm" {
   name = "/aws/service/ami-amazon-linux-latest/al2023-ami-kernel-default-arm64"
 }
 
-data "aws_ec2_instance_type" "selected" {
-  for_each      = var.instances
-  instance_type = each.value.instance_type
-}
-
 locals {
-  # t4g and the other Graviton types only list arm64. Everything else stays x86.
+  # ami_id from tfvars wins. Empty means the latest Amazon Linux 2023.
+  # t4g and the other names ending in g need the arm image.
   ami_id = {
     for name, cfg in var.instances : name => (
       cfg.ami_id != "" ? cfg.ami_id : (
-        contains(data.aws_ec2_instance_type.selected[name].supported_architectures, "arm64") &&
-        !contains(data.aws_ec2_instance_type.selected[name].supported_architectures, "x86_64")
-        ? data.aws_ssm_parameter.al2023_arm.insecure_value
-        : data.aws_ssm_parameter.al2023_x86.insecure_value
+        endswith(split(".", cfg.instance_type)[0], "g")
+        ? data.aws_ssm_parameter.amazon_linux_arm.insecure_value
+        : data.aws_ssm_parameter.amazon_linux.insecure_value
       )
     )
   }

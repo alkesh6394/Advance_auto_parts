@@ -10,7 +10,7 @@ variable "vpc_cidr" {
   type = string
 }
 
-# One key, one private instance. Leave ami_id empty for Amazon Linux 2023.
+# One key, one private instance. Leave ami_id "" for the latest Amazon Linux 2023.
 variable "instances" {
   type = map(object({
     instance_type = string
