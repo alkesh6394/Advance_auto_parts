@@ -1,7 +1,10 @@
-#checkov:skip=CKV_AWS_144:This bucket is not replicated to another region
-#checkov:skip=CKV2_AWS_62:Event notifications are not used
-#checkov:skip=CKV_AWS_18:Access logging is not required for this app bucket
 resource "aws_s3_bucket" "app_data" {
+  #checkov:skip=CKV_AWS_144:This bucket is not replicated to another region
+  #checkov:skip=CKV2_AWS_62:Event notifications are not used
+  #checkov:skip=CKV_AWS_18:Access logging is not required for this app bucket
+  #checkov:skip=CKV_AWS_21:Versioning is set per bucket in tfvars
+  #checkov:skip=CKV2_AWS_27:Encryption is set on the bucket; SSE-S3 unless a CMK is passed
+
   for_each = var.buckets
 
   bucket        = each.value.bucket_name

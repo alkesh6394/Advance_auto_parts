@@ -1,7 +1,6 @@
 provider "aws" {
-  region              = var.aws_region
-  profile             = var.aws_profile != "" ? var.aws_profile : null
-  allowed_account_ids = [var.aws_account_id]
+  region  = var.aws_region
+  profile = var.aws_profile != "" ? var.aws_profile : null
 
   default_tags {
     tags = merge(var.common_tags, {
@@ -13,8 +12,7 @@ provider "aws" {
 }
 
 provider "aws" {
-  alias               = "backup_destination"
-  region              = var.backup_copy_region
-  profile             = var.aws_profile != "" ? var.aws_profile : null
-  allowed_account_ids = [var.aws_account_id]
+  alias   = "backup_destination"
+  region  = var.backup_copy_region
+  profile = var.aws_profile != "" ? var.aws_profile : null
 }

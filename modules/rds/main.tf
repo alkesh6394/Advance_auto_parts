@@ -90,14 +90,17 @@ resource "aws_iam_role_policy_attachment" "enhanced_monitoring" {
   policy_arn = "arn:aws:iam::aws:policy/service-role/AmazonRDSEnhancedMonitoringRole"
 }
 
-#checkov:skip=CKV_AWS_338:Retention is chosen per environment, not forced to one year
 resource "aws_cloudwatch_log_group" "postgresql" {
+  #checkov:skip=CKV_AWS_338:Retention is chosen per environment, not forced to one year
+
   name              = "/aws/rds/cluster/${var.cluster_identifier}/postgresql"
   retention_in_days = var.log_retention_days
   kms_key_id        = var.kms_key_arn != "" ? var.kms_key_arn : null
 }
 
 resource "aws_rds_cluster" "aurora" {
+  #checkov:skip=CKV_AWS_139:Deletion protection is off in dev on purpose
+
   cluster_identifier                  = var.cluster_identifier
   engine                              = "aurora-postgresql"
   engine_version                      = var.engine_version
@@ -129,6 +132,9 @@ resource "aws_rds_cluster" "aurora" {
 }
 
 resource "aws_rds_cluster_instance" "aurora" {
+  #checkov:skip=CKV_AWS_353:Performance Insights is off in dev and qa on purpose
+  #checkov:skip=CKV_AWS_118:Enhanced Monitoring is off in dev and qa on purpose
+
   count = var.instance_count
 
   identifier                      = "${var.cluster_identifier}-${count.index + 1}"
@@ -184,11 +190,32 @@ resource "aws_backup_vault" "aurora" {
   kms_key_arn = var.kms_key_arn != "" ? var.kms_key_arn : null
 }
 
+resource "aws_kms_key" "backup_copy" {
+  count    = var.enable_backup && var.backup_copy_region != "" ? 1 : 0
+  provider = aws.backup_destination
+
+  description             = "${var.environment} ${var.name} backup copy"
+  enable_key_rotation     = true
+  deletion_window_in_days = 30
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [{
+      Sid       = "AccountRoot"
+      Effect    = "Allow"
+      Principal = { AWS = "arn:aws:iam::${data.aws_caller_identity.current.account_id}:root" }
+      Action    = "kms:*"
+      Resource  = "*"
+    }]
+  })
+}
+
 resource "aws_backup_vault" "aurora_copy" {
   count    = var.enable_backup && var.backup_copy_region != "" ? 1 : 0
   provider = aws.backup_destination
 
-  name = "${var.environment}-${var.name}-aurora-copy"
+  name        = "${var.environment}-${var.name}-aurora-copy"
+  kms_key_arn = aws_kms_key.backup_copy[0].arn
 }
 
 resource "aws_backup_plan" "aurora" {

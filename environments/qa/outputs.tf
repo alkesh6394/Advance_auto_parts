@@ -19,7 +19,7 @@ output "autoscaling_groups" {
 }
 
 output "s3_buckets" {
-  description = "Bucket names. The account id is part of the name."
+  description = "Bucket names."
   value       = module.s3.bucket_ids
 }
 
@@ -37,6 +37,6 @@ output "ssm_start_session" {
   description = "Session Manager command per instance. Not set when Auto Scaling is on, because the instance id is chosen later."
   value = {
     for name, id in module.ec2.instance_ids :
-    name => "aws ssm start-session --target ${id} --profile ${var.aws_profile} --region ${var.aws_region}"
+    name => trimspace("aws ssm start-session --target ${id} --region ${var.aws_region} ${var.aws_profile != "" ? "--profile ${var.aws_profile}" : ""}")
   }
 }

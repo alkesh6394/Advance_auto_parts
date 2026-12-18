@@ -12,4 +12,5 @@ override.tf.json
 *.auto.tfvars
 *.tfvars.json
 *.pem
+.terraform.lock.hcl
 

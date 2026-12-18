@@ -22,8 +22,9 @@ module "ec2" {
   private_subnet_ids     = module.networking.private_subnet_ids
   detailed_monitoring    = var.detailed_monitoring
   enable_session_logging = var.enable_session_logging
-  log_retention_days     = var.flow_log_retention_days
+  log_retention_days     = var.session_log_retention_days
   kms_key_arn            = coalesce(module.networking.kms_key_arn, "")
+  bucket_arns            = [for arn in module.s3.bucket_arns : arn]
   autoscaling            = var.autoscaling
 
   instances = {
@@ -43,7 +44,7 @@ module "s3" {
   kms_key_arn = coalesce(module.networking.kms_key_arn, "")
   buckets = {
     for name, cfg in var.s3_buckets : name => {
-      bucket_name        = "${cfg.bucket_name}-${var.aws_account_id}"
+      bucket_name        = cfg.bucket_name
       versioning_enabled = cfg.versioning_enabled
       force_destroy      = cfg.force_destroy
     }
@@ -64,7 +65,7 @@ module "rds" {
   subnet_ids                = module.networking.private_subnet_ids
   vpc_id                    = module.networking.vpc_id
   allowed_security_group_id = module.ec2.security_group_id
-  log_retention_days        = var.flow_log_retention_days
+  log_retention_days        = var.rds_log_retention_days
   kms_key_arn               = coalesce(module.networking.kms_key_arn, "")
   enable_backup             = var.enable_backup
   backup_copy_region        = var.backup_copy_region

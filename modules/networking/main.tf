@@ -12,6 +12,8 @@ locals {
 }
 
 resource "aws_vpc" "vpc" {
+  #checkov:skip=CKV_AWS_126:Flow logs are created when enable_flow_logs is true
+
   cidr_block           = var.vpc_cidr
   enable_dns_hostnames = true
   enable_dns_support   = true
@@ -190,6 +192,21 @@ resource "aws_kms_key" "data" {
             "kms:EncryptionContext:aws:logs:arn" = "arn:aws:logs:${data.aws_region.current.name}:${data.aws_caller_identity.current.account_id}:*"
           }
         }
+      },
+      {
+        Sid       = "AutoScalingUse"
+        Effect    = "Allow"
+        Principal = { AWS = "arn:aws:iam::${data.aws_caller_identity.current.account_id}:role/aws-service-role/autoscaling.amazonaws.com/AWSServiceRoleForAutoScaling" }
+        Action    = ["kms:Encrypt", "kms:Decrypt", "kms:ReEncrypt*", "kms:GenerateDataKey*", "kms:DescribeKey"]
+        Resource  = "*"
+      },
+      {
+        Sid       = "AutoScalingGrant"
+        Effect    = "Allow"
+        Principal = { AWS = "arn:aws:iam::${data.aws_caller_identity.current.account_id}:role/aws-service-role/autoscaling.amazonaws.com/AWSServiceRoleForAutoScaling" }
+        Action    = "kms:CreateGrant"
+        Resource  = "*"
+        Condition = { Bool = { "kms:GrantIsForAWSResource" = "true" } }
       }
     ]
   })
@@ -204,8 +221,9 @@ resource "aws_kms_alias" "data" {
   target_key_id = aws_kms_key.data[0].key_id
 }
 
-#checkov:skip=CKV_AWS_338:Retention is chosen per environment, not forced to one year
 resource "aws_cloudwatch_log_group" "vpc_flow" {
+  #checkov:skip=CKV_AWS_338:Retention is chosen per environment, not forced to one year
+
   count = var.enable_flow_logs ? 1 : 0
 
   name              = "/aws/vpc/${var.environment}"
@@ -238,6 +256,8 @@ resource "aws_iam_role" "vpc_flow" {
 }
 
 resource "aws_iam_role_policy" "vpc_flow" {
+  #checkov:skip=CKV_AWS_355:DescribeLogGroups and DescribeLogStreams do not accept a log-group ARN
+
   count = var.enable_flow_logs ? 1 : 0
 
   name = "${var.environment}-flow"

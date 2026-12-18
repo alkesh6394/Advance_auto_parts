@@ -47,6 +47,12 @@ variable "log_retention_days" {
   default     = 30
 }
 
+variable "bucket_arns" {
+  description = "App buckets the instance may use. Empty skips the S3 policy."
+  type        = list(string)
+  default     = []
+}
+
 variable "kms_key_arn" {
   description = "Optional CMK for the root volume and session logs."
   type        = string

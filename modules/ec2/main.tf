@@ -6,12 +6,18 @@ data "aws_ssm_parameter" "al2023_arm" {
   name = "/aws/service/ami-amazon-linux-latest/al2023-ami-kernel-default-arm64"
 }
 
+data "aws_ec2_instance_type" "app" {
+  for_each      = var.instances
+  instance_type = each.value.instance_type
+}
+
 locals {
-  arm_types = ["a1", "t4g", "c6g", "c7g", "m6g", "m7g", "r6g", "r7g"]
   ami_ids = {
     for name, cfg in var.instances : name => (
       cfg.ami_id != "" ? cfg.ami_id : (
-        contains(local.arm_types, split(".", cfg.instance_type)[0]) ? data.aws_ssm_parameter.al2023_arm.value : data.aws_ssm_parameter.al2023_x86.value
+        contains(data.aws_ec2_instance_type.app[name].supported_architectures, "arm64") && !contains(data.aws_ec2_instance_type.app[name].supported_architectures, "x86_64")
+        ? data.aws_ssm_parameter.al2023_arm.insecure_value
+        : data.aws_ssm_parameter.al2023_x86.insecure_value
       )
     )
   }
@@ -35,6 +41,50 @@ resource "aws_iam_role" "session_manager" {
 resource "aws_iam_role_policy_attachment" "session_manager" {
   role       = aws_iam_role.session_manager.name
   policy_arn = "arn:aws:iam::aws:policy/AmazonSSMManagedInstanceCore"
+}
+
+resource "aws_iam_role_policy" "session_manager" {
+  count = var.enable_session_logging || var.kms_key_arn != "" || length(var.bucket_arns) > 0 ? 1 : 0
+
+  name = "${var.environment}-ec2-session"
+  role = aws_iam_role.session_manager.id
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = concat(
+      var.enable_session_logging ? [
+        {
+          Effect   = "Allow"
+          Action   = ["logs:CreateLogStream", "logs:PutLogEvents", "logs:DescribeLogStreams"]
+          Resource = "${aws_cloudwatch_log_group.session_manager[0].arn}:*"
+        },
+        {
+          Effect   = "Allow"
+          Action   = ["logs:DescribeLogGroups"]
+          Resource = "*"
+        }
+      ] : [],
+      var.kms_key_arn != "" ? [
+        {
+          Effect   = "Allow"
+          Action   = ["kms:Decrypt", "kms:GenerateDataKey", "kms:DescribeKey"]
+          Resource = var.kms_key_arn
+        }
+      ] : [],
+      length(var.bucket_arns) > 0 ? [
+        {
+          Effect   = "Allow"
+          Action   = ["s3:ListBucket"]
+          Resource = var.bucket_arns
+        },
+        {
+          Effect   = "Allow"
+          Action   = ["s3:GetObject", "s3:PutObject", "s3:DeleteObject"]
+          Resource = [for arn in var.bucket_arns : "${arn}/*"]
+        }
+      ] : []
+    )
+  })
 }
 
 resource "aws_iam_instance_profile" "session_manager" {
@@ -70,8 +120,9 @@ resource "aws_security_group" "app_server" {
   }
 }
 
-#checkov:skip=CKV_AWS_338:Retention is chosen per environment, not forced to one year
 resource "aws_cloudwatch_log_group" "session_manager" {
+  #checkov:skip=CKV_AWS_338:Retention is chosen per environment, not forced to one year
+
   count = var.enable_session_logging ? 1 : 0
 
   name              = "/aws/ssm/${var.environment}"
@@ -100,8 +151,9 @@ resource "aws_ssm_document" "session_manager" {
   })
 }
 
-#checkov:skip=CKV_AWS_135:Graviton and t-family instances used here are EBS optimized by default
 resource "aws_instance" "app_server" {
+  #checkov:skip=CKV_AWS_135:Graviton and t-family instances used here are EBS optimized by default
+
   for_each = var.autoscaling.enabled ? {} : var.instances
 
   ami                         = local.ami_ids[each.key]
@@ -194,6 +246,13 @@ resource "aws_autoscaling_group" "app" {
     version = "$Latest"
   }
 
+  instance_refresh {
+    strategy = "Rolling"
+    preferences {
+      min_healthy_percentage = 50
+    }
+  }
+
   tag {
     key                 = "Name"
     value               = "${var.environment}-ec2-${each.value.name}"
@@ -201,4 +260,19 @@ resource "aws_autoscaling_group" "app" {
   }
 
   depends_on = [aws_iam_role_policy_attachment.session_manager]
+}
+
+resource "aws_autoscaling_policy" "cpu" {
+  for_each = var.autoscaling.enabled ? var.instances : {}
+
+  name                   = "${var.environment}-${each.key}-cpu"
+  autoscaling_group_name = aws_autoscaling_group.app[each.key].name
+  policy_type            = "TargetTrackingScaling"
+
+  target_tracking_configuration {
+    predefined_metric_specification {
+      predefined_metric_type = "ASGAverageCPUUtilization"
+    }
+    target_value = 60
+  }
 }

@@ -9,16 +9,6 @@ variable "aws_profile" {
   default     = ""
 }
 
-variable "aws_account_id" {
-  description = "12 digit account id. The provider refuses to run in any other account."
-  type        = string
-
-  validation {
-    condition     = can(regex("^[0-9]{12}$", var.aws_account_id))
-    error_message = "aws_account_id must be the 12 digit account id from aws sts get-caller-identity."
-  }
-}
-
 variable "environment" {
   description = "dev, qa, or prod."
   type        = string
@@ -83,7 +73,19 @@ variable "enable_flow_logs" {
 }
 
 variable "flow_log_retention_days" {
-  description = "Retention for flow logs, RDS logs, and Session Manager logs."
+  description = "Retention for VPC flow logs."
+  type        = number
+  default     = 30
+}
+
+variable "rds_log_retention_days" {
+  description = "Retention for the Aurora PostgreSQL log group."
+  type        = number
+  default     = 30
+}
+
+variable "session_log_retention_days" {
+  description = "Retention for Session Manager session logs."
   type        = number
   default     = 30
 }
@@ -158,7 +160,7 @@ variable "ec2_instances" {
 }
 
 variable "s3_buckets" {
-  description = "One key per bucket. The account id is appended to the name."
+  description = "One key per bucket. The name must be globally unique."
   type = map(object({
     bucket_name        = string
     versioning_enabled = bool

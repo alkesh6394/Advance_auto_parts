@@ -38,21 +38,11 @@ terraform version
 aws --version
 ```
 
-Dev uses the profile name `dev-profile`. That name is in `environments/dev/terraform.tfvars`. The S3 backend itself has no profile, so export the same name before `terraform init`.
+Dev uses the profile name `dev-profile`. That name is in `environments/dev/terraform.tfvars`. The S3 backend itself has no profile, so export the same name before `terraform init`. The account is whichever account that profile points at. There is no account id in the tfvars.
 
 ```bash
 export AWS_PROFILE=dev-profile
 ```
-
-### Account guard
-
-`aws_account_id` in `terraform.tfvars` is `000000000000` until you replace it. The provider will not apply in any other account.
-
-```bash
-aws sts get-caller-identity --profile dev-profile --query Account --output text
-```
-
-Put that 12 digit value in `aws_account_id`. The S3 bucket name gets this id on the end, so `advance-auto-parts-dev-data` becomes `advance-auto-parts-dev-data-<account id>`.
 
 ### AWS profile (`~/.aws`)
 
@@ -136,7 +126,7 @@ terraform apply
 
 `init` downloads the AWS provider and connects the S3 backend. `plan` should show the VPC, one EC2 instance, one bucket, and one Aurora cluster. `apply` asks you to type `yes`.
 
-If init says the bucket does not exist, the name in `backend.tf` and the bucket you created are different. If the provider says the account is not allowed, `aws_account_id` is still `000000000000` or it does not match `dev-profile`.
+If init says the bucket does not exist, the name in `backend.tf` and the bucket you created are different. If the profile cannot be found, the header in `~/.aws/credentials` is not `[dev-profile]`.
 
 ## After apply
 
@@ -154,5 +144,5 @@ The database password is the secret in `rds_secret_arns`. Open that ARN in Secre
 
 ## qa and prod
 
-Same steps, from `environments/qa` or `environments/prod`, with that env's profile and bucket. Set `aws_account_id` in that folder's tfvars. Prod has a NAT per AZ, a customer managed key, SSM endpoints, session logging, an Auto Scaling group, and an AWS Backup copy in `us-west-2`. It also has deletion protection and keeps a final snapshot. If you ever destroy prod a second time and the snapshot name already exists, bump `final_snapshot_suffix` in the tfvars first.
+Same steps, from `environments/qa` or `environments/prod`, with that env's profile and bucket. Prod has a NAT per AZ, a customer managed key, SSM endpoints, session logging, an Auto Scaling group, and an AWS Backup copy in `us-west-2`. It also has deletion protection and keeps a final snapshot. If you ever destroy prod a second time and the snapshot name already exists, bump `final_snapshot_suffix` in the tfvars first. If prod apply says `SSM-SessionManagerRunShell` already exists, import it: `terraform import 'module.ec2.aws_ssm_document.session_manager[0]' SSM-SessionManagerRunShell`.
 

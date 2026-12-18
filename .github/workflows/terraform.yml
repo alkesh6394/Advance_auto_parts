@@ -5,8 +5,21 @@ on:
   push:
     branches: [master, main]
 
+permissions:
+  contents: read
+
 jobs:
+  fmt:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: "1.10.5"
+      - run: terraform fmt -check -recursive
+
   validate:
+    needs: fmt
     runs-on: ubuntu-latest
     strategy:
       matrix:
@@ -16,10 +29,31 @@ jobs:
       - uses: hashicorp/setup-terraform@v3
         with:
           terraform_version: "1.10.5"
-      - name: fmt
-        run: terraform fmt -check -recursive
       - name: init and validate
         working-directory: environments/${{ matrix.env }}
         run: |
           terraform init -backend=false -input=false
           terraform validate
+
+  lint:
+    needs: fmt
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: "1.10.5"
+      - uses: terraform-linters/setup-tflint@v4
+        with:
+          tflint_version: v0.55.0
+      - name: tflint
+        run: |
+          tflint --init
+          tflint --recursive
+      - name: checkov
+        uses: bridgecrewio/checkov-action@v12
+        with:
+          directory: .
+          framework: terraform
+          quiet: true
+          soft_fail: false
