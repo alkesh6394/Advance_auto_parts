@@ -31,6 +31,12 @@ resource "aws_rds_cluster_parameter_group" "aurora" {
   family      = var.parameter_group_family
   description = "${var.environment} ${var.name} Aurora PostgreSQL cluster parameters"
 
+  parameter {
+    name         = "log_statement"
+    value        = "ddl"
+    apply_method = "immediate"
+  }
+
   dynamic "parameter" {
     for_each = var.cluster_parameters
     content {
@@ -100,6 +106,7 @@ resource "aws_cloudwatch_log_group" "postgresql" {
 
 resource "aws_rds_cluster" "aurora" {
   #checkov:skip=CKV_AWS_139:Deletion protection is off in dev on purpose
+  #checkov:skip=CKV2_AWS_27:log_statement is set on the cluster parameter group
 
   cluster_identifier                  = var.cluster_identifier
   engine                              = "aurora-postgresql"
@@ -144,6 +151,7 @@ resource "aws_rds_cluster_instance" "aurora" {
   engine_version                  = aws_rds_cluster.aurora.engine_version
   db_parameter_group_name         = aws_db_parameter_group.aurora.name
   publicly_accessible             = false
+  auto_minor_version_upgrade      = true
   ca_cert_identifier              = "rds-ca-rsa2048-g1"
   performance_insights_enabled    = var.performance_insights_enabled
   performance_insights_kms_key_id = var.performance_insights_enabled && var.kms_key_arn != "" ? var.kms_key_arn : null

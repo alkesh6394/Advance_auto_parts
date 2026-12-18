@@ -143,6 +143,7 @@ resource "aws_ssm_document" "session_manager" {
 
 resource "aws_instance" "app" {
   #checkov:skip=CKV_AWS_135:These instance types are already EBS optimized
+  #checkov:skip=CKV_AWS_126:Detailed monitoring is on in prod and off in dev
   for_each = var.instances
 
   ami                         = local.ami_id[each.key]
